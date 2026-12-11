@@ -161,6 +161,10 @@ Public Class ProductDeliveryMaster
 
                 GenerateDeliveryCode()
 
+                If ESSA.ISFound("SELECT Deliverycode FROM DeliveryMaster WHERE DeliveryCode = '" & DCode & "'") Then
+                    Throw New Exception("Duplicate delivery code found, Retry again.")
+                End If
+
                 SQL = "delete from deliverymastertemp where deliverycode='" & DCode & "';" _
                     & "delete from deliverydetailstemp where deliverycode='" & DCode & "'"
 
@@ -319,8 +323,14 @@ Public Class ProductDeliveryMaster
             RefreshForms()
 
         Catch ex As Exception
-            Trn.Rollback()
-            Con.Close()
+            If Trn IsNot Nothing Then
+                Trn.Rollback()
+            End If
+
+            If Con.State = ConnectionState.Open Then
+                Con.Close()
+            End If
+
             MsgBox(ex.Message, MsgBoxStyle.Critical)
         End Try
 

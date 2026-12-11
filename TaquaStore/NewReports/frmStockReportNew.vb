@@ -10,7 +10,7 @@ Public Class frmStockReportNew
     Private Sub LoadAttributes()
 
         SQL = "SELECT ShopId,ShopName + '-' + ShopCode Name FROM Shops  ORDER BY ShopId"
-        ESSA.LoadCombo(CmbLocation, SQL, "Name", "ShopId")
+        ESSA.LoadCombo(CmbLocation, SQL, "Name", "ShopId", "All Location(s)")
 
         SQL = "SELECT BrandId,Brand FROM TSBrand  ORDER BY Brand"
         ESSA.LoadCombo(cmbBrand, SQL, "Brand", "BrandId", "All Brands")
@@ -97,6 +97,11 @@ Public Class frmStockReportNew
     End Sub
     Private Sub btnApplyFilter_Click(sender As Object, e As EventArgs) Handles btnApplyFilter.Click
 
+        If CmbLocation.FindStringExact(CmbLocation.Text) = -1 Then
+            MsgBox("Select valid location..!", MsgBoxStyle.Critical)
+            Exit Sub
+        End If
+
         pnlLoading.Show() : pnlLoading.Refresh()
 
         Dim Db As String = "V_StockPos"
@@ -112,9 +117,27 @@ Public Class frmStockReportNew
             & "P.PluId, P.Plucode, P.Pluname, P.Units, S.Stock," _
             & "P.Id, PM.CostPrice, PM.RetailPrice, PM.Discount, V.VendorName," _
             & "A.Department, A.Category, A.Style, A.Pattern, A.Material, A.Color," _
-            & "A.Sleeve, A.Brand, A.Catalog, A.Type " _
-            & "FROM " & Db & " S, ProductMaster P, ProductAttributes A, Vendors V,PriceMaster PM " _
-            & "WHERE S.PluID = P.PluId AND P.PluId = A.PluId AND P.VendorId = V.VendorId AND PM.Pluid = S.Pluid AND PM.ShopId = " & CmbLocation.SelectedValue & "  AND S.location_id = " & CmbLocation.SelectedValue & " "
+            & "A.Sleeve, A.Brand, A.Catalog, A.Type "
+        'Add shop name to the query
+        If CmbLocation.SelectedIndex = 0 Then
+            SQL &= ",SH.ShopName [Location] "
+        End If
+
+        SQL &= "FROM " & Db & " S, ProductMaster P, ProductAttributes A, Vendors V,PriceMaster PM"
+
+        'Add shop table to the query
+        If CmbLocation.SelectedIndex = 0 Then
+            SQL &= ",Shops SH "
+        End If
+
+        SQL &= " WHERE S.PluID = P.PluId AND P.PluId = A.PluId AND P.VendorId = V.VendorId AND PM.Pluid = S.Pluid AND PM.ShopId = S.location_id"
+
+        'Add shop joining condition
+        If CmbLocation.SelectedIndex = 0 Then
+            SQL &= " AND SH.ShopId = PM.ShopId"
+        Else
+            SQL &= " AND S.location_id = " & CmbLocation.SelectedValue & ""
+        End If
 
         If chkEZS.Checked Then
             SQL &= " AND S.Stock>0"
